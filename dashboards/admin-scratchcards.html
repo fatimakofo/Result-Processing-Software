@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Scratch Cards</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      padding: 20px;
+    }
+    h2 { text-align: center; }
+    .filters {
+      margin-bottom: 15px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    select, .btn {
+      padding: 8px 12px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    .btn {
+      background: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    .btn:hover { background: #0056b3; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background: #007bff;
+      color: white;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #cardTable, #cardTable * { visibility: visible; }
+      #cardTable { position: absolute; top: 0; left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <h2>Purchased Scratch Cards</h2>
+
+  <div class="filters">
+    <select id="filterClass" onchange="loadCards()">
+      <option value="">All Classes</option>
+      <option value="JSS1">JSS1</option>
+      <option value="JSS2">JSS2</option>
+      <option value="JSS3">JSS3</option>
+    </select>
+
+    <select id="filterTerm" onchange="loadCards()">
+      <option value="">All Terms</option>
+      <option value="First Term">First Term</option>
+      <option value="Second Term">Second Term</option>
+      <option value="Third Term">Third Term</option>
+    </select>
+
+    <button class="btn" onclick="printCards()">Print</button>
+    <button class="btn" onclick="downloadCSV()">Download CSV</button>
+    <button class="btn" onclick="downloadPDF()">Download PDF</button>
+  </div>
+
+  <table id="cardTable">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Class</th>
+        <th>Term</th>
+        <th>Scratch Card Code</th>
+        <!-- <th>Date Purchased</th> -->
+      </tr>
+    </thead>
+    <tbody id="cardBody">
+      <tr data-class="JSS1" data-term="First Term"><td>Adeyemi Bisi</td><td>adeyemi.bisi@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-2HAF-CFGW-PBBB</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Okoro Chiamaka</td><td>okoro.chiamaka@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-W43J-FLHA-65PE</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Musa Ibrahim</td><td>musa.ibrahim@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-83EF-6CR9-ET4W</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Eze Adaobi</td><td>eze.adaobi@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-RPM3-7B6E-AVJ4</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Adebayo Tunde</td><td>adebayo.tunde@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-YKDE-5KE9-NJBW</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Danjuma Fatima</td><td>danjuma.fatima@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-H7JT-3C0R-CLRJ</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Onuoha Chidera</td><td>onuoha.chidera@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-TJ3C-YW5V-34C4</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Uche Ifeanyi</td><td>uche.ifeanyi@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-K272-SRHL-01H7</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Bala Kemi</td><td>bala.kemi@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-G5YQ-MWGK-RJU2</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Hassan Bello</td><td>hassan.bello@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-EFZN-DSCO-6FUT</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Ayodele Mary</td><td>ayodele.mary@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-3EQE-1MGZ-M36P</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Omotola Grace</td><td>omotola.grace@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-XN60-LNTD-W8J5</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Aliyu Musa</td><td>aliyu.musa@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-94VI-IDKJ-8EUK</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Nwachukwu Joy</td><td>nwachukwu.joy@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-ADFJ-NC1Z-UNYR</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Agbo Joseph</td><td>agbo.joseph@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-8T1U-J8FQ-R0ZR</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Owolabi Bukola</td><td>owolabi.bukola@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-7HYR-NTZD-W2O5</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Lawal Rasaq</td><td>lawal.rasaq@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-KYTA-E4ZT-14LZ</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Chukwuemeka Nneka</td><td>chukwuemeka.nneka@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-4KSX-WNK7-34B3</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Salisu Aminu</td><td>salisu.aminu@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-GBX4-EIVW-STVS</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Afolabi Sade</td><td>afolabi.sade@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-M6RE-8NV6-VU3R</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Okeke Daniel</td><td>okeke.daniel@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-F79H-PQXI-BZCC</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Dogo Blessing</td><td>dogo.blessing@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-NJU7-W16E-TQ5O</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Ajayi Rotimi</td><td>ajayi.rotimi@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-W6FB-VOK4-5I8E</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Yahaya Halima</td><td>yahaya.halima@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-J8PK-66ZU-I982</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Etim Samuel</td><td>etim.samuel@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-CXEX-0CEU-OMW7</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Nwosu Amarachi</td><td>nwosu.amarachi@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-Y5DB-2FS1-VJ5P</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Abubakar Rukayat</td><td>abubakar.rukayat@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-BWX0-LEBN-M9J6</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Adeleke Seyi</td><td>adeleke.seyi@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-IQD3-XXSZ-0XOS</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Bako Emmanuel</td><td>bako.emmanuel@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-AURH-8CN8-X8LU</td></tr>
+    <tr data-class="JSS1" data-term="First Term"><td>Olowu Janet</td><td>olowu.janet@gmail.com</td><td>JSS1</td><td>First Term</td><td>SCRT-SXRL-3KA8-0PM2</td></tr>
+  </tbody>
+    </tbody>
+  </table>
+
+  <!-- jsPDF & AutoTable -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- <script>
+    let currentFiltered = [];
+
+    // --- Sample Student Data (30 students with name, email, class, term) ---
+    // const sampleStudents = [
+    //   { name: "Musa Ibrahim", email: "musa.ibrahim@example.com", class: "JSS1", term: "First Term" },
+    //   { name: "Aisha Bello", email: "aisha.bello@example.com", class: "JSS1", term: "First Term" },
+    //   { name: "John Ade", email: "john.ade@example.com", class: "JSS1", term: "Second Term" },
+    //   { name: "Fatimah Yusuf", email: "fatimah.yusuf@example.com", class: "JSS1", term: "Third Term" },
+    //   { name: "Emeka Okafor", email: "emeka.okafor@example.com", class: "JSS1", term: "Second Term" },
+    //   { name: "Ngozi Chukwu", email: "ngozi.chukwu@example.com", class: "JSS1", term: "Third Term" },
+    //   { name: "David Samuel", email: "david.samuel@example.com", class: "JSS2", term: "First Term" },
+    //   { name: "Grace Eze", email: "grace.eze@example.com", class: "JSS2", term: "First Term" },
+    //   { name: "Oluwaseun Akin", email: "oluwaseun.akin@example.com", class: "JSS2", term: "Second Term" },
+    //   { name: "Zainab Ali", email: "zainab.ali@example.com", class: "JSS2", term: "Second Term" },
+    //   { name: "Tunde Johnson", email: "tunde.johnson@example.com", class: "JSS2", term: "Third Term" },
+    //   { name: "Maryam Sule", email: "maryam.sule@example.com", class: "JSS2", term: "Third Term" },
+    //   { name: "Chidi Nnamdi", email: "chidi.nnamdi@example.com", class: "JSS3", term: "First Term" },
+    //   { name: "Blessing Akpan", email: "blessing.akpan@example.com", class: "JSS3", term: "First Term" },
+    //   { name: "Ibrahim Danjuma", email: "ibrahim.danjuma@example.com", class: "JSS3", term: "Second Term" },
+    //   { name: "Esther Michael", email: "esther.michael@example.com", class: "JSS3", term: "Second Term" },
+    //   { name: "Joseph Mark", email: "joseph.mark@example.com", class: "JSS3", term: "Third Term" },
+    //   { name: "Hauwa Abdullahi", email: "hauwa.abdullahi@example.com", class: "JSS3", term: "Third Term" },
+    //   { name: "Samuel Peters", email: "samuel.peters@example.com", class: "JSS1", term: "First Term" },
+    //   { name: "Ruth Ajayi", email: "ruth.ajayi@example.com", class: "JSS1", term: "Second Term" },
+    //   { name: "Victor Daniel", email: "victor.daniel@example.com", class: "JSS2", term: "Third Term" },
+    //   { name: "Halima Mohammed", email: "halima.mohammed@example.com", class: "JSS2", term: "First Term" },
+    //   { name: "Abdul Kareem", email: "abdul.kareem@example.com", class: "JSS3", term: "Second Term" },
+    //   { name: "Joy Benson", email: "joy.benson@example.com", class: "JSS3", term: "Third Term" },
+    //   { name: "Chika Uche", email: "chika.uche@example.com", class: "JSS1", term: "First Term" },
+    //   { name: "Ifeanyi Obi", email: "ifeanyi.obi@example.com", class: "JSS2", term: "Second Term" },
+    //   { name: "Sade Ogun", email: "sade.ogun@example.com", class: "JSS3", term: "Third Term" },
+    //   { name: "Peter Okon", email: "peter.okon@example.com", class: "JSS1", term: "Third Term" },
+    //   { name: "Janet Musa", email: "janet.musa@example.com", class: "JSS2", term: "Second Term" },
+    //   { name: "Ahmed Usman", email: "ahmed.usman@example.com", class: "JSS3", term: "First Term" }
+    // ];
+
+    // Generate scratch card code
+    function generateCode() {
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+      const part = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+      return `SCRT-${part()}-${part()}-${part()}`;
+    }
+
+    // Save sample students to localStorage if not saved
+    if (!localStorage.getItem("scratchCards")) {
+      const cards = sampleStudents.map(s => ({
+        ...s,
+        code: generateCode(),
+        date: new Date().toLocaleDateString()
+      }));
+      localStorage.setItem("scratchCards", JSON.stringify(cards));
+    }
+
+    function loadCards() {
+      let cards = JSON.parse(localStorage.getItem("scratchCards")) || [];
+      const tbody = document.getElementById("cardBody");
+      tbody.innerHTML = "";
+
+      const classFilter = document.getElementById("filterClass").value;
+      const termFilter = document.getElementById("filterTerm").value;
+
+      currentFiltered = cards.filter(card => {
+        return (classFilter === "" || card.class === classFilter) &&
+               (termFilter === "" || card.term === termFilter);
+      });
+
+      if (currentFiltered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">No purchases found</td></tr>`;
+        return;
+      }
+
+      currentFiltered.forEach(card => {
+        const row = `
+          <tr>
+            <td>${card.name}</td>
+            <td>${card.email}</td>
+            <td>${card.class}</td>
+            <td>${card.term}</td>
+            <td>${card.code}</td>
+            <td>${card.date}</td>
+          </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function printCards() {
+      window.print();
+    }
+
+    function downloadCSV() {
+      if (currentFiltered.length === 0) {
+        alert("No data to download.");
+        return;
+      }
+
+      let csv = "Name,Email,Class,Term,Code,Date\n";
+      currentFiltered.forEach(card => {
+        csv += `${card.name},${card.email},${card.class},${card.term},${card.code},${card.date}\n`;
+      });
+
+      const blob = new Blob([csv], { type: "text/csv" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "scratch_cards.csv";
+      link.click();
+    }
+
+    function downloadPDF() {
+      if (currentFiltered.length === 0) {
+        alert("No data to export.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.text("Purchased Scratch Cards Report", 14, 15);
+
+      // Group by class + term
+      const grouped = {};
+      currentFiltered.forEach(card => {
+        const key = `${card.class} - ${card.term}`;
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(card);
+      });
+
+      let startY = 25;
+      for (const section in grouped) {
+        doc.text(section, 14, startY);
+        doc.autoTable({
+          head: [["Name", "Email", "Class", "Term", "Code", "Date"]],
+          body: grouped[section].map(card => [card.name, card.email, card.class, card.term, card.code, card.date]),
+          startY: startY + 5,
+        });
+        startY = doc.lastAutoTable.finalY + 10;
+      }
+
+      doc.save("scratch_cards.pdf");
+    }
+
+    window.onload = loadCards;
+  </script> -->
+  <script>
+      function filterTable() {
+      const selectedClass = document.getElementById("classFilter").value;
+      const selectedTerm = document.getElementById("termFilter").value;
+
+      const tableBody = document.getElementById("tableBody");
+      tableBody.innerHTML = "";
+
+      // Load purchases from localStorage
+      const purchases = JSON.parse(localStorage.getItem("scratchCardPurchases")) || [];
+
+      // Filter
+      const filtered = purchases.filter(p => 
+        (selectedClass === "all" || p.class === selectedClass) &&
+        (selectedTerm === "all" || p.term === selectedTerm)
+      );
+
+      // Show filtered results
+      if (filtered.length > 0) {
+        filtered.forEach(p => {
+          const row = `<tr>
+            <td>${p.name}</td>
+            <td>${p.email}</td>
+            <td>${p.class}</td>
+            <td>${p.term}</td>
+            <td>${p.scratchCardCode}</td>
+          </tr>`;
+          tableBody.innerHTML += row;
+        });
+      } else {
+        tableBody.innerHTML = "<tr><td colspan='5'>No records found</td></tr>";
+      }
+    }
+  </script>
+</body>
+</html>

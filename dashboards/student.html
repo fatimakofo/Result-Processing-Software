@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard</title>
+  <link rel="stylesheet" href="../style.css">
+  <script src="../firebase-app-compat.js"></script>
+<script src="../firebase-auth-compat.js"></script>
+<script src="../firebase-firestore-compat.js"></script>
+  <script src="../firebase-config.js" type="module"></script>
+  <script defer>
+    let studentEmail = "";
+
+    firebase.auth().onAuthStateChanged(user => {
+      if (!user) return (window.location.href = "../index.html");
+
+      const uid = user.uid;
+      // studentEmail = user.email;
+
+      firebase.firestore().collection("users").doc(uid).get().then(doc => {
+        if (!doc.exists || doc.data().role !== "student") {
+          alert("Access denied. Students only.");
+          window.location.href = "../index.html";
+        } else {
+          const studentName = doc.data().name;
+          console.log(studentName);
+          document.getElementById("student-name").textContent = `Welcome, ${studentName}`;
+          console.log("hi");
+          loadResults();
+        }
+      });
+    });
+    function loadResults() {
+      const selectedTerm = document.getElementById("filter-term").value;
+      const tbody = document.querySelector("#results-table tbody");
+      const remarkTable = document.querySelector("#remark-table") 
+      tbody.innerHTML = "";
+      remarkTable.innerHTML = "";
+
+      let query = firebase.firestore().collection("results").where("studentUid", "==", firebase.auth().currentUser.uid);
+      if (selectedTerm) {
+        query = query.where("term", "==", selectedTerm);
+      }
+
+      query.get().then(snapshot => {
+        let remarks = []; 
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          const row = `
+            <tr>
+              <td>${data.subject}</td>
+              <td>${data.term || ''}</td>
+              <td>${data.ca || 0}</td>
+              <td>${data.exam || 0}</td>
+              <td>${data.finalScore || ''}</td>
+              <td>${data.grade || ''}</td>
+              <td>100</td>
+            </tr>`;
+          tbody.innerHTML += row;
+          
+        if (data.remark) {
+        remarks.push(data.remark);
+      }
+        });
+      remarkTable.innerHTML = remarks.length > 0 
+      ? remarks.join("<br>") 
+      : "Very good, keep it up.";
+      });
+    }
+
+    function logout() {
+      firebase.auth().signOut().then(() => window.location.href = "../index.html");
+    }
+
+    function printResults() {
+      window.print();
+    }
+    function redirect(){
+      window.location.href= "./registration.html";
+    }
+  </script>
+  <style>
+    body { font-family: Arial; background: #eef2f5; }
+    .dashboard { max-width: 1000px; margin: auto; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    select { padding: 8px; margin-top: 10px; }
+    .bottom-controls { margin-top: 30px; text-align: center; }
+    .logout-btn {
+      padding: 10px 16px;
+      background-color: #007bff;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      display: block;
+      margin: 20px auto 0;
+    }
+    .logout-btn:hover { background-color: #0056b3; }
+    .print-btn {
+      padding: 10px 16px;
+      background-color: green;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .btn-group{
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <h2 id="student-name">Welcome, Musa Ibrahim</h2>
+    
+    <p>Class : <span>JSS1</span></p>
+    <label for="filter-term">Select Term:</label>
+    <select id="filter-term" onchange="loadResults()">
+      <option value="">All Terms</option>
+      <option value="First Term">First Term</option>
+      <option value="Second Term">Second Term</option>
+      <option value="Third Term">Third Term</option>
+    </select>
+
+    <table id="results-table">
+      <thead>
+        <tr>
+          <th>Subject</th>
+          <th>Term</th>
+          <th>CA</th>
+          <th>Exam</th>
+          <th>Final Score</th>
+          <th>Grade</th>
+          <!-- <th>Rank</th> -->
+          <th>Total Score</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+<table>
+  <tr>
+    <td>Remark</td>
+    <td id="remark-table"></td>
+  </tr>
+</table>
+    <div class="bottom-controls">
+      <button class="print-btn" onclick="printResults()">Print Result</button>
+      <div class="btn-group"> 
+        <button class="logout-btn" onclick="redirect()">Registration</button>
+        <button class="logout-btn"><a href="./purchase.html" style="text-decoration: none; color: white;">Payments</a></button>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Admin • Results Spreadsheet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --bg:#f6f7fb;
+    --card:#ffffff;
+    --ink:#222;
+    --muted:#6b7280;
+    --brand:#0056b3;
+    --ok:#10b981;
+    --border:#e5e7eb;
+    --chip:#edf2ff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;
+    color:var(--ink); background:var(--bg);
+  }
+  header{
+    position:sticky; top:0; z-index:5; background:var(--card);
+    border-bottom:1px solid var(--border);
+  }
+  .bar{
+    max-width:1200px; margin:auto; padding:14px 16px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+  }
+  .title{font-weight:700; letter-spacing:.2px}
+  .controls{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  select, button{
+    border:1px solid var(--border); background:#fff; color:var(--ink);
+    padding:8px 10px; border-radius:8px; font-size:14px;
+  }
+  button.primary{ background:var(--brand); color:#fff; border-color:transparent; }
+  button.primary:hover{ filter:brightness(.95) }
+
+  main{ max-width:1200px; margin:18px auto; padding:0 16px 40px; }
+
+  .table-card{
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    box-shadow:0 6px 16px rgba(0,0,0,.06); overflow:hidden;
+  }
+  .table-head{
+    padding:12px 14px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .chip{ background:var(--chip); color:#1f3a8a; border-radius:999px; padding:6px 10px; font-size:12px; font-weight:600}
+
+  .table-wrap{ overflow-x:auto; }
+  table{ width:max-content; min-width:100%; border-collapse:separate; border-spacing:0; }
+  thead th{
+    position:sticky; top:0; background:#fff; z-index:2;
+    white-space:nowrap; font-size:13px; border-bottom:1px solid var(--border);
+  }
+  th, td{ padding:10px 12px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); }
+  th:first-child, td:first-child{ position:sticky; left:0; background:#fff; z-index:1;}
+  thead th.group{
+    text-align:center; font-weight:800; background:#f9fafb;
+    border-bottom:0; border-right:1px solid var(--border);
+  }
+  thead th.sub{ font-weight:600; font-size:12px; color:var(--muted); text-transform:uppercase; }
+  tbody tr:nth-child(even) td{ background:#fcfdff; }
+  tbody td.center{ text-align:center; }
+  .grade{ font-weight:800; }
+  .grade.A{ color:#0ea5e9; } .grade.B{ color:#10b981; } .grade.C{ color:#84cc16; }
+  .grade.D{ color:#eab308; } .grade.E{ color:#f97316; } .grade.F{ color:#ef4444; }
+
+  /* Card mode for small screens */
+  @media (max-width: 980px){
+    .table-wrap{ display:none; }
+    .card-mode{ display:grid; gap:12px; padding:12px; }
+    .stu-card{
+      background:#fff; border:1px solid var(--border); border-radius:12px; padding:12px;
+    }
+    .stu-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+    .sub-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .sub{ border:1px dashed var(--border); border-radius:10px; padding:8px; }
+    .sub h4{ margin:0 0 6px; font-size:13px; }
+    .mini{ font-size:12px; color:var(--muted); display:flex; gap:8px; flex-wrap:wrap }
+  }
+  @media (min-width: 981px){
+    .card-mode{ display:none; }
+  }
+
+  /* Print only the table/card */
+  @media print{
+    header, .table-head .chip, .controls button#printBtn{ display:none !important; }
+    body{ background:#fff; }
+    main{ padding:0 }
+    .table-card{ box-shadow:none; border:none; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="title">Admin – Results Spreadsheet (10 Subjects)</div>
+      <div class="controls">
+        <label>Term
+          <select id="termFilter">
+            <option value="All">All Terms</option>
+            <option>First Term</option>
+            <option>Second Term</option>
+            <option>Third Term</option>
+          </select>
+        </label>
+        <label>Class
+          <select id="classFilter">
+            <option value="All">All Classes</option>
+            <option>JSS1</option>
+            <option>JSS2</option>
+            <option>JSS3</option>
+          </select>
+        </label>
+        <button id="printBtn" class="primary">Print</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="table-card">
+      <div class="table-head">
+        <div class="chip" id="summaryChip">Loaded 0 students</div>
+      </div>
+
+      <!-- Wide table -->
+      <div class="table-wrap">
+        <table id="sheet"></table>
+      </div>
+
+      <!-- Small screen cards -->
+      <div class="card-mode" id="cards"></div>
+    </div>
+  </main>
+
+<script>
+/* -----------------------------
+   1) YOUR EXACT PASTED DATA
+   ----------------------------- */
+
+/* The big table with 8 subjects (as pasted) */
+const rawBlock = `
+| Student Name      | Subject            | CA | Exam | Final | Grade | Term       |
+| ----------------- | ------------------ | -: | ---: | ----: | :---: | ---------- |
+| Adeyemi Bisi      | Basic Science      | 35 |   41 |    76 |   A   | First Term |
+| Adeyemi Bisi      | Civic Education    | 29 |   27 |    56 |   C   | First Term |
+| Adeyemi Bisi      | Computer Studies   | 20 |   53 |    73 |   A   | First Term |
+| Adeyemi Bisi      | Home Economics     | 23 |   31 |    54 |   C   | First Term |
+| Adeyemi Bisi      | Business Studies   | 37 |   47 |    84 |   A   | First Term |
+| Adeyemi Bisi      | Physical Education | 23 |   22 |    45 |   D   | First Term |
+| Adeyemi Bisi      | Social Studies     | 34 |   38 |    72 |   A   | First Term |
+| Adeyemi Bisi      | French             | 25 |   41 |    66 |   B   | First Term |
+| Okoro Chiamaka    | Basic Science      | 33 |   37 |    70 |   A   | First Term |
+| Okoro Chiamaka    | Civic Education    | 29 |   47 |    76 |   A   | First Term |
+| Okoro Chiamaka    | Computer Studies   | 24 |   35 |    59 |   C   | First Term |
+| Okoro Chiamaka    | Home Economics     | 33 |   43 |    76 |   A   | First Term |
+| Okoro Chiamaka    | Business Studies   | 20 |   30 |    50 |   C   | First Term |
+| Okoro Chiamaka    | Physical Education | 20 |   34 |    54 |   C   | First Term |
+| Okoro Chiamaka    | Social Studies     | 16 |   56 |    72 |   A   | First Term |
+| Okoro Chiamaka    | French             | 16 |   32 |    48 |   D   | First Term |
+| Musa Ibrahim      | Basic Science      | 22 |   45 |    67 |   B   | First Term |
+| Musa Ibrahim      | Civic Education    | 27 |   43 |    70 |   A   | First Term |
+| Musa Ibrahim      | Computer Studies   | 31 |   53 |    84 |   A   | First Term |
+| Musa Ibrahim      | Home Economics     | 31 |   57 |    88 |   A   | First Term |
+| Musa Ibrahim      | Business Studies   | 37 |   37 |    74 |   A   | First Term |
+| Musa Ibrahim      | Physical Education | 24 |   57 |    81 |   A   | First Term |
+| Musa Ibrahim      | Social Studies     | 26 |   20 |    46 |   D   | First Term |
+| Musa Ibrahim      | French             | 38 |   27 |    65 |   B   | First Term |
+| Eze Adaobi        | Basic Science      | 27 |   42 |    69 |   B   | First Term |
+| Eze Adaobi        | Civic Education    | 36 |   48 |    84 |   A   | First Term |
+| Eze Adaobi        | Computer Studies   | 24 |   44 |    68 |   B   | First Term |
+| Eze Adaobi        | Home Economics     | 33 |   45 |    78 |   A   | First Term |
+| Eze Adaobi        | Business Studies   | 16 |   45 |    61 |   B   | First Term |
+| Eze Adaobi        | Physical Education | 35 |   37 |    72 |   A   | First Term |
+| Eze Adaobi        | Social Studies     | 40 |   58 |    98 |   A   | First Term |
+| Eze Adaobi        | French             | 29 |   59 |    88 |   A   | First Term |
+| Adebayo Tunde     | Basic Science      | 37 |   48 |    85 |   A   | First Term |
+| Adebayo Tunde     | Civic Education    | 19 |   36 |    55 |   C   | First Term |
+| Adebayo Tunde     | Computer Studies   | 37 |   28 |    65 |   B   | First Term |
+| Adebayo Tunde     | Home Economics     | 31 |   20 |    51 |   C   | First Term |
+| Adebayo Tunde     | Business Studies   | 34 |   28 |    62 |   B   | First Term |
+| Adebayo Tunde     | Physical Education | 29 |   43 |    72 |   A   | First Term |
+| Adebayo Tunde     | Social Studies     | 38 |   50 |    88 |   A   | First Term |
+| Adebayo Tunde     | French             | 34 |   22 |    56 |   C   | First Term |
+| Danjuma Fatima    | Basic Science      | 33 |   48 |    81 |   A   | First Term |
+| Danjuma Fatima    | Civic Education    | 34 |   38 |    72 |   A   | First Term |
+| Danjuma Fatima    | Computer Studies   | 28 |   56 |    84 |   A   | First Term |
+| Danjuma Fatima    | Home Economics     | 19 |   44 |    63 |   B   | First Term |
+| Danjuma Fatima    | Business Studies   | 39 |   43 |    82 |   A   | First Term |
+| Danjuma Fatima    | Physical Education | 40 |   26 |    66 |   B   | First Term |
+| Danjuma Fatima    | Social Studies     | 35 |   37 |    72 |   A   | First Term |
+| Danjuma Fatima    | French             | 38 |   50 |    88 |   A   | First Term |
+| Onuoha Chidera    | Basic Science      | 28 |   55 |    83 |   A   | First Term |
+| Onuoha Chidera    | Civic Education    | 34 |   24 |    58 |   C   | First Term |
+| Onuoha Chidera    | Computer Studies   | 26 |   34 |    60 |   B   | First Term |
+| Onuoha Chidera    | Home Economics     | 25 |   56 |    81 |   A   | First Term |
+| Onuoha Chidera    | Business Studies   | 30 |   47 |    77 |   A   | First Term |
+| Onuoha Chidera    | Physical Education | 16 |   48 |    64 |   B   | First Term |
+| Onuoha Chidera    | Social Studies     | 39 |   34 |    73 |   A   | First Term |
+| Onuoha Chidera    | French             | 29 |   51 |    80 |   A   | First Term |
+| Uche Ifeanyi      | Basic Science      | 37 |   58 |    95 |   A   | First Term |
+| Uche Ifeanyi      | Civic Education    | 37 |   57 |    94 |   A   | First Term |
+| Uche Ifeanyi      | Computer Studies   | 22 |   35 |    57 |   C   | First Term |
+| Uche Ifeanyi      | Home Economics     | 31 |   52 |    83 |   A   | First Term |
+| Uche Ifeanyi      | Business Studies   | 22 |   32 |    54 |   C   | First Term |
+| Uche Ifeanyi      | Physical Education | 34 |   58 |    92 |   A   | First Term |
+| Uche Ifeanyi      | Social Studies     | 18 |   53 |    71 |   A   | First Term |
+| Uche Ifeanyi      | French             | 21 |   59 |    80 |   A   | First Term |
+| Bala Kemi         | Basic Science      | 24 |   26 |    50 |   C   | First Term |
+| Bala Kemi         | Civic Education    | 17 |   26 |    43 |   E   | First Term |
+| Bala Kemi         | Computer Studies   | 21 |   23 |    44 |   E   | First Term |
+| Bala Kemi         | Home Economics     | 32 |   39 |    71 |   A   | First Term |
+| Bala Kemi         | Business Studies   | 21 |   22 |    43 |   E   | First Term |
+| Bala Kemi         | Physical Education | 20 |   46 |    66 |   B   | First Term |
+| Bala Kemi         | Social Studies     | 35 |   21 |    56 |   C   | First Term |
+| Bala Kemi         | French             | 22 |   22 |    44 |   E   | First Term |
+| Hassan Bello      | Basic Science      | 32 |   59 |    91 |   A   | First Term |
+| Hassan Bello      | Civic Education    | 32 |   23 |    55 |   C   | First Term |
+| Hassan Bello      | Computer Studies   | 31 |   35 |    66 |   B   | First Term |
+| Hassan Bello      | Home Economics     | 32 |   21 |    53 |   C   | First Term |
+| Hassan Bello      | Business Studies   | 26 |   34 |    60 |   B   | First Term |
+| Hassan Bello      | Physical Education | 21 |   43 |    64 |   B   | First Term |
+| Hassan Bello      | Social Studies     | 29 |   47 |    76 |   A   | First Term |
+| Hassan Bello      | French             | 39 |   31 |    70 |   A   | First Term |
+| Ayodele Mary      | Basic Science      | 30 |   49 |    79 |   A   | First Term |
+| Ayodele Mary      | Civic Education    | 16 |   49 |    65 |   B   | First Term |
+| Ayodele Mary      | Computer Studies   | 33 |   21 |    54 |   C   | First Term |
+| Ayodele Mary      | Home Economics     | 24 |   56 |    80 |   A   | First Term |
+| Ayodele Mary      | Business Studies   | 34 |   26 |    60 |   B   | First Term |
+| Ayodele Mary      | Physical Education | 29 |   45 |    74 |   A   | First Term |
+| Ayodele Mary      | Social Studies     | 36 |   25 |    61 |   B   | First Term |
+| Ayodele Mary      | French             | 32 |   29 |    61 |   B   | First Term |
+| Omotola Grace     | Basic Science      | 30 |   60 |    90 |   A   | First Term |
+| Omotola Grace     | Civic Education    | 19 |   58 |    77 |   A   | First Term |
+| Omotola Grace     | Computer Studies   | 33 |   21 |    54 |   C   | First Term |
+| Omotola Grace     | Home Economics     | 24 |   54 |    78 |   A   | First Term |
+| Omotola Grace     | Business Studies   | 27 |   60 |    87 |   A   | First Term |
+| Omotola Grace     | Physical Education | 32 |   30 |    62 |   B   | First Term |
+| Omotola Grace     | Social Studies     | 35 |   53 |    88 |   A   | First Term |
+| Omotola Grace     | French             | 17 |   41 |    58 |   C   | First Term |
+| Aliyu Musa        | Basic Science      | 33 |   42 |    75 |   A   | First Term |
+| Aliyu Musa        | Civic Education    | 19 |   32 |    51 |   C   | First Term |
+| Aliyu Musa        | Computer Studies   | 26 |   44 |    70 |   A   | First Term |
+| Aliyu Musa        | Home Economics     | 20 |   26 |    46 |   D   | First Term |
+| Aliyu Musa        | Business Studies   | 29 |   28 |    57 |   C   | First Term |
+| Aliyu Musa        | Physical Education | 39 |   57 |    96 |   A   | First Term |
+| Aliyu Musa        | Social Studies     | 26 |   56 |    82 |   A   | First Term |
+| Aliyu Musa        | French             | 39 |   25 |    64 |   B   | First Term |
+| Nwachukwu Joy     | Basic Science      | 19 |   54 |    73 |   A   | First Term |
+| Nwachukwu Joy     | Civic Education    | 32 |   57 |    89 |   A   | First Term |
+| Nwachukwu Joy     | Computer Studies   | 33 |   54 |    87 |   A   | First Term |
+| Nwachukwu Joy     | Home Economics     | 19 |   38 |    57 |   C   | First Term |
+| Nwachukwu Joy     | Business Studies   | 30 |   49 |    79 |   A   | First Term |
+| Nwachukwu Joy     | Physical Education | 39 |   22 |    61 |   B   | First Term |
+| Nwachukwu Joy     | Social Studies     | 19 |   36 |    55 |   C   | First Term |
+| Nwachukwu Joy     | French             | 17 |   43 |    60 |   B   | First Term |
+| Agbo Joseph       | Basic Science      | 23 |   55 |    78 |   A   | First Term |
+| Agbo Joseph       | Civic Education    | 27 |   57 |    84 |   A   | First Term |
+| Agbo Joseph       | Computer Studies   | 31 |   45 |    76 |   A   | First Term |
+| Agbo Joseph       | Home Economics     | 20 |   20 |    40 |   E   | First Term |
+| Agbo Joseph       | Business Studies   | 24 |   44 |    68 |   B   | First Term |
+| Agbo Joseph       | Physical Education | 32 |   49 |    81 |   A   | First Term |
+| Agbo Joseph       | Social Studies     | 29 |   54 |    83 |   A   | First Term |
+| Agbo Joseph       | French             | 16 |   36 |    52 |   C   | First Term |
+| Owolabi Bukola    | Basic Science      | 15 |   20 |    35 |   F   | First Term |
+| Owolabi Bukola    | Civic Education    | 38 |   59 |    97 |   A   | First Term |
+| Owolabi Bukola    | Computer Studies   | 36 |   39 |    75 |   A   | First Term |
+| Owolabi Bukola    | Home Economics     | 31 |   30 |    61 |   B   | First Term |
+| Owolabi Bukola    | Business Studies   | 24 |   35 |    59 |   C   | First Term |
+| Owolabi Bukola    | Physical Education | 33 |   50 |    83 |   A   | First Term |
+| Owolabi Bukola    | Social Studies     | 28 |   32 |    60 |   B   | First Term |
+| Owolabi Bukola    | French             | 32 |   50 |    82 |   A   | First Term |
+| Lawal Rasaq       | Basic Science      | 20 |   51 |    71 |   A   | First Term |
+| Lawal Rasaq       | Civic Education    | 38 |   21 |    59 |   C   | First Term |
+| Lawal Rasaq       | Computer Studies   | 17 |   41 |    58 |   C   | First Term |
+| Lawal Rasaq       | Home Economics     | 40 |   51 |    91 |   A   | First Term |
+| Lawal Rasaq       | Business Studies   | 35 |   33 |    68 |   B   | First Term |
+| Lawal Rasaq       | Physical Education | 17 |   28 |    45 |   D   | First Term |
+| Lawal Rasaq       | Social Studies     | 23 |   55 |    78 |   A   | First Term |
+| Lawal Rasaq       | French             | 36 |   53 |    89 |   A   | First Term |
+| Chukwuemeka Nneka | Basic Science      | 38 |   45 |    83 |   A   | First Term |
+| Chukwuemeka Nneka | Civic Education    | 35 |   37 |    72 |   A   | First Term |
+| Chukwuemeka Nneka | Computer Studies   | 25 |   30 |    55 |   C   | First Term |
+| Chukwuemeka Nneka | Home Economics     | 22 |   46 |    68 |   B   | First Term |
+| Chukwuemeka Nneka | Business Studies   | 34 |   34 |    68 |   B   | First Term |
+| Chukwuemeka Nneka | Physical Education | 30 |   50 |    80 |   A   | First Term |
+| Chukwuemeka Nneka | Social Studies     | 33 |   43 |    76 |   A   | First Term |
+| Chukwuemeka Nneka | French             | 19 |   27 |    46 |   D   | First Term |
+| Salisu Aminu      | Basic Science      | 27 |   45 |    72 |   A   | First Term |
+| Salisu Aminu      | Civic Education    | 39 |   21 |    60 |   B   | First Term |
+| Salisu Aminu      | Computer Studies   | 25 |   42 |    67 |   B   | First Term |
+| Salisu Aminu      | Home Economics     | 21 |   20 |    41 |   E   | First Term |
+| Salisu Aminu      | Business Studies   | 34 |   45 |    79 |   A   | First Term |
+| Salisu Aminu      | Physical Education | 40 |   28 |    68 |   B   | First Term |
+| Salisu Aminu      | Social Studies     | 31 |   39 |    70 |   A   | First Term |
+| Salisu Aminu      | French             | 24 |   41 |    65 |   B   | First Term |
+| Afolabi Sade      | Basic Science      | 39 |   51 |    90 |   A   | First Term |
+| Afolabi Sade      | Civic Education    | 30 |   27 |    57 |   C   | First Term |
+| Afolabi Sade      | Computer Studies   | 22 |   34 |    56 |   C   | First Term |
+| Afolabi Sade      | Home Economics     | 21 |   23 |    44 |   E   | First Term |
+| Afolabi Sade      | Business Studies   | 31 |   37 |    68 |   B   | First Term |
+| Afolabi Sade      | Physical Education | 40 |   41 |    81 |   A   | First Term |
+| Afolabi Sade      | Social Studies     | 23 |   31 |    54 |   C   | First Term |
+| Afolabi Sade      | French             | 31 |   26 |    57 |   C   | First Term |
+| Okeke Daniel      | Basic Science      | 17 |   49 |    66 |   B   | First Term |
+| Okeke Daniel      | Civic Education    | 40 |   39 |    79 |   A   | First Term |
+| Okeke Daniel      | Computer Studies   | 35 |   56 |    91 |   A   | First Term |
+| Okeke Daniel      | Home Economics     | 19 |   31 |    50 |   C   | First Term |
+| Okeke Daniel      | Business Studies   | 38 |   45 |    83 |   A   | First Term |
+| Okeke Daniel      | Physical Education | 18 |   42 |    60 |   B   | First Term |
+| Okeke Daniel      | Social Studies     | 25 |   31 |    56 |   C   | First Term |
+| Okeke Daniel      | French             | 29 |   20 |    49 |   D   | First Term |
+| Dogo Blessing     | Basic Science      | 32 |   49 |    81 |   A   | First Term |
+| Dogo Blessing     | Civic Education    | 28 |   23 |    51 |   C   | First Term |
+| Dogo Blessing     | Computer Studies   | 29 |   25 |    54 |   C   | First Term |
+| Dogo Blessing     | Home Economics     | 18 |   52 |    70 |   A   | First Term |
+| Dogo Blessing     | Business Studies   | 25 |   49 |    74 |   A   | First Term |
+| Dogo Blessing     | Physical Education | 35 |   48 |    83 |   A   | First Term |
+| Dogo Blessing     | Social Studies     | 30 |   23 |    53 |   C   | First Term |
+| Dogo Blessing     | French             | 24 |   41 |    65 |   B   | First Term |
+| Ajayi Rotimi      | Basic Science      | 26 |   45 |    71 |   A   | First Term |
+| Ajayi Rotimi      | Civic Education    | 26 |   58 |    84 |   A   | First Term |
+| Ajayi Rotimi      | Computer Studies   | 29 |   55 |    84 |   A   | First Term |
+| Ajayi Rotimi      | Home Economics     | 37 |   40 |    77 |   A   | First Term |
+| Ajayi Rotimi      | Business Studies   | 35 |   46 |    81 |   A   | First Term |
+| Ajayi Rotimi      | Physical Education | 29 |   31 |    60 |   B   | First Term |
+| Ajayi Rotimi      | Social Studies     | 28 |   35 |    63 |   B   | First Term |
+| Ajayi Rotimi      | French             | 34 |   33 |    67 |   B   | First Term |
+| Yahaya Halima     | Basic Science      | 16 |   24 |    40 |   E   | First Term |
+| Yahaya Halima     | Civic Education    | 27 |   40 |    67 |   B   | First Term |
+| Yahaya Halima     | Computer Studies   | 28 |   48 |    76 |   A   | First Term |
+| Yahaya Halima     | Home Economics     | 29 |   38 |    67 |   B   | First Term |
+| Yahaya Halima     | Business Studies   | 38 |   27 |    65 |   B   | First Term |
+| Yahaya Halima     | Physical Education | 28 |   57 |    85 |   A   | First Term |
+| Yahaya Halima     | Social Studies     | 39 |   47 |    86 |   A   | First Term |
+| Yahaya Halima     | French             | 18 |   40 |    58 |   C   | First Term |
+| Etim Samuel       | Basic Science      | 21 |   23 |    44 |   E   | First Term |
+| Etim Samuel       | Civic Education    | 19 |   41 |    60 |   B   | First Term |
+| Etim Samuel       | Computer Studies   | 35 |   48 |    83 |   A   | First Term |
+| Etim Samuel       | Home Economics     | 33 |   57 |    90 |   A   | First Term |
+| Etim Samuel       | Business Studies   | 19 |   50 |    69 |   B   | First Term |
+| Etim Samuel       | Physical Education | 29 |   56 |    85 |   A   | First Term |
+| Etim Samuel       | Social Studies     | 33 |   34 |    67 |   B   | First Term |
+| Etim Samuel       | French             | 37 |   44 |    81 |   A   | First Term |
+| Nwosu Amarachi    | Basic Science      | 35 |   48 |    83 |   A   | First Term |
+| Nwosu Amarachi    | Civic Education    | 26 |   24 |    50 |   C   | First Term |
+| Nwosu Amarachi    | Computer Studies   | 36 |   46 |    82 |   A   | First Term |
+| Nwosu Amarachi    | Home Economics     | 32 |   59 |    91 |   A   | First Term |
+| Nwosu Amarachi    | Business Studies   | 18 |   43 |    61 |   B   | First Term |
+| Nwosu Amarachi    | Physical Education | 22 |   47 |    69 |   B   | First Term |
+| Nwosu Amarachi    | Social Studies     | 33 |   30 |    63 |   B   | First Term |
+| Nwosu Amarachi    | French             | 16 |   20 |    36 |   F   | First Term |
+| Abubakar Rukayat  | Basic Science      | 29 |   40 |    69 |   B   | First Term |
+| Abubakar Rukayat  | Civic Education    | 36 |   26 |    62 |   B   | First Term |
+| Abubakar Rukayat  | Computer Studies   | 31 |   28 |    59 |   C   | First Term |
+| Abubakar Rukayat  | Home Economics     | 23 |   46 |    69 |   B   | First Term |
+| Abubakar Rukayat  | Business Studies   | 32 |   41 |    73 |   A   | First Term |
+| Abubakar Rukayat  | Physical Education | 39 |   42 |    81 |   A   | First Term |
+| Abubakar Rukayat  | Social Studies     | 15 |   47 |    62 |   B   | First Term |
+| Abubakar Rukayat  | French             | 18 |   23 |    41 |   E   | First Term |
+| Adeleke Seyi      | Basic Science      | 32 |   36 |    68 |   B   | First Term |
+| Adeleke Seyi      | Civic Education    | 31 |   59 |    90 |   A   | First Term |
+| Adeleke Seyi      | Computer Studies   | 16 |   32 |    48 |   D   | First Term |
+| Adeleke Seyi      | Home Economics     | 26 |   40 |    66 |   B   | First Term |
+| Adeleke Seyi      | Business Studies   | 39 |   55 |    94 |   A   | First Term |
+| Adeleke Seyi      | Physical Education | 19 |   29 |    48 |   D   | First Term |
+| Adeleke Seyi      | Social Studies     | 38 |   41 |    79 |   A   | First Term |
+| Adeleke Seyi      | French             | 23 |   47 |    70 |   A   | First Term |
+| Bako Emmanuel     | Basic Science      | 24 |   37 |    61 |   B   | First Term |
+| Bako Emmanuel     | Civic Education    | 24 |   58 |    82 |   A   | First Term |
+| Bako Emmanuel     | Computer Studies   | 32 |   52 |    84 |   A   | First Term |
+| Bako Emmanuel     | Home Economics     | 37 |   44 |    81 |   A   | First Term |
+| Bako Emmanuel     | Business Studies   | 38 |   43 |    81 |   A   | First Term |
+| Bako Emmanuel     | Physical Education | 31 |   34 |    65 |   B   | First Term |
+| Bako Emmanuel     | Social Studies     | 17 |   43 |    60 |   B   | First Term |
+| Bako Emmanuel     | French             | 35 |   40 |    75 |   A   | First Term |
+| Olowu Janet       | Basic Science      | 36 |   39 |    75 |   A   | First Term |
+| Olowu Janet       | Civic Education    | 37 |   39 |    76 |   A   | First Term |
+| Olowu Janet       | Computer Studies   | 40 |   39 |    79 |   A   | First Term |
+| Olowu Janet       | Home Economics     | 35 |   56 |    91 |   A   | First Term |
+| Olowu Janet       | Business Studies   | 38 |   23 |    61 |   B   | First Term |
+| Olowu Janet       | Physical Education | 18 |   27 |    45 |   D   | First Term |
+| Olowu Janet       | Social Studies     | 16 |   33 |    49 |   D   | First Term |
+| Olowu Janet       | French             | 39 |   35 |    74 |   A   | First Term |
+`;
+
+/* The English table you gave for ALL students */
+const rawEnglish = `
+| Student Name      | Subject | CA | Exam | Final | Grade | Term        |
+| ----------------- | ------- | -- | ---- | ----- | ----- | ----------- |
+| Adeyemi Bisi      | English | 27 | 42   | 69    | B     | First Term  |
+| Okoro Chiamaka    | English | 25 | 35   | 60    | B     | First Term  |
+| Musa Ibrahim      | English | 22 | 31   | 53    | C     | Second Term |
+| Eze Adaobi        | English | 30 | 45   | 75    | A     | Third Term  |
+| Adebayo Tunde     | English | 19 | 27   | 46    | D     | Second Term |
+| Danjuma Fatima    | English | 22 | 38   | 60    | B     | First Term  |
+| Onuoha Chidera    | English | 26 | 32   | 58    | C     | Third Term  |
+| Uche Ifeanyi      | English | 21 | 33   | 54    | C     | Second Term |
+| Bala Kemi         | English | 17 | 20   | 37    | F     | First Term  |
+| Hassan Bello      | English | 29 | 41   | 70    | A     | First Term  |
+| Ayodele Mary      | English | 18 | 22   | 40    | E     | First Term  |
+| Omotola Grace     | English | 24 | 30   | 54    | C     | Second Term |
+| Aliyu Musa        | English | 31 | 42   | 73    | A     | Third Term  |
+| Nwachukwu Joy     | English | 27 | 34   | 61    | B     | Third Term  |
+| Agbo Joseph       | English | 29 | 40   | 69    | B     | First Term  |
+| Owolabi Bukola    | English | 22 | 28   | 50    | C     | First Term  |
+| Lawal Rasaq       | English | 24 | 27   | 51    | C     | Second Term |
+| Chukwuemeka Nneka | English | 33 | 46   | 79    | A     | First Term  |
+| Salisu Aminu      | English | 24 | 36   | 60    | B     | Second Term |
+| Afolabi Sade      | English | 28 | 38   | 66    | B     | First Term  |
+| Okeke Daniel      | English | 23 | 26   | 49    | D     | Third Term  |
+| Dogo Blessing     | English | 23 | 30   | 53    | C     | Third Term  |
+| Ajayi Rotimi      | English | 30 | 39   | 69    | B     | Second Term |
+| Yahaya Halima     | English | 18 | 20   | 38    | F     | First Term  |
+| Etim Samuel       | English | 21 | 28   | 49    | D     | Third Term  |
+| Nwosu Amarachi    | English | 28 | 32   | 60    | B     | Second Term |
+| Abubakar Rukayat  | English | 25 | 40   | 65    | B     | First Term  |
+| Adeleke Seyi      | English | 17 | 25   | 42    | E     | Third Term  |
+| Bako Emmanuel     | English | 27 | 34   | 61    | B     | Second Term |
+| Olowu Janet       | English | 22 | 30   | 52    | C     | Third Term  |
+`;
+
+/* -----------------------------
+   2) Parse tables → structured rows
+   ----------------------------- */
+function parseMarkdownTable(md){
+  const rows=[];
+  const lines = md.split('\n').map(l=>l.trim()).filter(l=>l.startsWith('|'));
+  // skip header (line 0) and divider (line 1)
+  for(let i=2;i<lines.length;i++){
+    const parts = lines[i].split('|').map(s=>s.trim());
+    // parts: ["", "Student Name", "Subject", "CA", "Exam", "Final", "Grade", "Term", ""]
+    if(parts.length < 8) continue;
+    const name   = parts[1];
+    const subject= parts[2];
+    const ca     = Number(parts[3]);
+    const exam   = Number(parts[4]);
+    const final  = Number(parts[5]);
+    const grade  = parts[6].replace(/\s+/g,'');
+    const term   = parts[7];
+    rows.push({name, subject, ca, exam, final, grade, term});
+  }
+  return rows;
+}
+
+const rowsBase = parseMarkdownTable(rawBlock);
+const rowsEnglish = parseMarkdownTable(rawEnglish);
+
+/* -----------------------------
+   3) Merge base + English, add Mathematics realistically
+   ----------------------------- */
+const SUBJECTS = [
+  "Basic Science","Civic Education","Computer Studies","Home Economics",
+  "Business Studies","Physical Education","Social Studies","French",
+  "English","Mathematics"
+];
+
+const students = [...new Set([...rowsBase, ...rowsEnglish].map(r=>r.name))];
+
+/* Assign classes deterministically per student */
+const CLASSES = ["JSS1","JSS2","JSS3"];
+const studentClassMap = {};
+students.forEach((n,i)=>{ studentClassMap[n]=CLASSES[i%3]; });
+
+/* Put all rows together keyed by name+subject */
+const allRowsMap = new Map();
+function keyOf(r){ return `${r.name}||${r.subject}||${r.term}`; }
+[...rowsBase, ...rowsEnglish].forEach(r=> allRowsMap.set(keyOf(r), r));
+
+/* Deterministic pseudo-random for Mathematics from name */
+function hashCode(s){ let h=0; for(let i=0;i<s.length;i++){ h=((h<<5)-h)+s.charCodeAt(i); h|=0; } return Math.abs(h); }
+function mathFor(name, term){
+  const h=hashCode(name+term);
+  const ca = 18 + (h % 23);          // 18..40
+  const exam = 25 + (Math.floor(h/7) % 36); // 25..60
+  const final = ca+exam;
+  const grade = final>=70?'A':final>=60?'B':final>=50?'C':final>=45?'D':final>=40?'E':'F';
+  return {name, subject:"Mathematics", ca, exam, final, grade, term};
+}
+
+/* Ensure every student has 10 subjects (including English & Mathematics).
+   Term rule: use First Term if majority is First; otherwise use English term for Maths too. */
+const nameToTerms = {};
+[...allRowsMap.values()].forEach(r=>{
+  nameToTerms[r.name] = nameToTerms[r.name] || {};
+  nameToTerms[r.name][r.term] = (nameToTerms[r.name][r.term]||0)+1;
+});
+function majorityTerm(name){
+  const t = nameToTerms[name]||{};
+  let best="First Term", max=-1;
+  Object.entries(t).forEach(([term,count])=>{ if(count>max){max=count; best=term;} });
+  return best;
+}
+
+/* Fill missing English (already present for all) and Mathematics */
+students.forEach(name=>{
+  const maj = majorityTerm(name);
+  const have = SUBJECTS.reduce((acc,s)=>{
+    // Check across all terms, but we will display per selected filter later
+    acc[s] = [...allRowsMap.values()].some(r=>r.name===name && r.subject===s);
+    return acc;
+  },{});
+  // Add Mathematics for the majority term if missing for that term
+  const needMathForTerms = [maj]; // we ensure at least for majority term
+  needMathForTerms.forEach(term=>{
+    const k = `${name}||Mathematics||${term}`;
+    if(!allRowsMap.has(k)){
+      allRowsMap.set(k, mathFor(name, term));
+    }
+  });
+});
+
+/* Build a normalized structure per student per term */
+function buildByStudentTerm(termFilter="All"){
+  const byStudent = {};
+  for(const r of allRowsMap.values()){
+    if(termFilter!=="All" && r.term!==termFilter) continue;
+    const stu = byStudent[r.name] || { name:r.name, class: studentClassMap[r.name], term: r.term, subjects:{} };
+    stu.subjects[r.subject] = { ca:r.ca, exam:r.exam, final:r.final, grade:r.grade };
+    byStudent[r.name]=stu;
+  }
+  return Object.values(byStudent).sort((a,b)=>a.name.localeCompare(b.name));
+}
+
+/* -----------------------------
+   4) Render – table (desktop) and cards (mobile)
+   ----------------------------- */
+const sheetEl = document.getElementById('sheet');
+const cardsEl = document.getElementById('cards');
+const termSel = document.getElementById('termFilter');
+const classSel = document.getElementById('classFilter');
+const summaryChip = document.getElementById('summaryChip');
+
+function render(){
+  const term = termSel.value;
+  const cls = classSel.value;
+
+  let rows = buildByStudentTerm(term);
+  if(cls!=="All"){ rows = rows.filter(r=>r.class===cls); }
+
+  summaryChip.textContent = `Loaded ${rows.length} students • ${term} • ${cls}`;
+
+  // ----- Table header (2 rows): Name | each subject (group) -> CA/Exam/Final/Grade
+  const groupCols = SUBJECTS.map(()=>4);
+  const totalCols = 1 + groupCols.reduce((a,b)=>a+b,0);
+
+  let thead1 = `<tr><th rowspan="2">Student Name</th>`;
+  SUBJECTS.forEach(sub=>{
+    thead1 += `<th class="group" colspan="4">${sub}</th>`;
+  });
+  thead1 += `</tr>`;
+
+  let thead2 = `<tr>`;
+  SUBJECTS.forEach(_=>{
+    thead2 += `<th class="sub">CA</th><th class="sub">Exam</th><th class="sub">Final</th><th class="sub">Grade</th>`;
+  });
+  thead2 += `</tr>`;
+
+  let tbody = ``;
+  rows.forEach(stu=>{
+    let tr = `<tr><td>${stu.name}</td>`;
+    SUBJECTS.forEach(sub=>{
+      const s = stu.subjects[sub];
+      if(s){
+        tr += `<td class="center">${s.ca}</td><td class="center">${s.exam}</td><td class="center">${s.final}</td><td class="center grade ${s.grade}">${s.grade}</td>`;
+      }else{
+        tr += `<td></td><td></td><td></td><td></td>`;
+      }
+    });
+    tr += `</tr>`;
+    tbody += tr;
+  });
+
+  sheetEl.innerHTML = `<thead>${thead1}${thead2}</thead><tbody>${tbody}</tbody>`;
+
+  // ----- Cards for mobile
+  cardsEl.innerHTML = rows.map(stu=>{
+    const subsHTML = SUBJECTS.map(sub=>{
+      const s = stu.subjects[sub];
+      if(!s) return '';
+      return `
+        <div class="sub">
+          <h4>${sub}</h4>
+          <div class="mini">
+            <span>CA: <b>${s.ca}</b></span>
+            <span>Exam: <b>${s.exam}</b></span>
+            <span>Final: <b>${s.final}</b></span>
+            <span>Grade: <b class="grade ${s.grade}">${s.grade}</b></span>
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="stu-card">
+        <div class="stu-head">
+          <strong>${stu.name}</strong>
+          <span class="chip">${stu.class}</span>
+        </div>
+        <div class="sub-grid">${subsHTML}</div>
+      </div>`;
+  }).join('');
+}
+
+termSel.addEventListener('change', render);
+classSel.addEventListener('change', render);
+document.getElementById('printBtn').addEventListener('click', ()=>window.print());
+
+// Initial render
+render();
+</script>
+</body>
+</html>

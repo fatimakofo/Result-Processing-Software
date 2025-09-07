@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="../style.css">
+ 
+   <script src="../firebase-app-compat.js"></script>
+<script src="../firebase-auth-compat.js"></script>
+<script src="../firebase-firestore-compat.js"></script>
+  <script src="../firebase-config.js" type="module"></script>
+  <!-- <script src="app.js"></script> -->
+  <script defer>
+    firebase.auth().onAuthStateChanged(user => {
+      if (!user) return (window.location.href = "../index.html");
+      const uid = user.uid;
+      firebase.firestore().collection("users").doc(uid).get().then(doc => {
+        if (!doc.exists || doc.data().role !== "admin") {
+          alert("Access denied. Admins only.");
+          window.location.href = "../index.html";
+        } else {
+          loadAllResults();
+          consol.log(role.name);
+        }
+      });
+    });
+
+    function loadAllResults() {
+      const selectedTerm = document.getElementById("filter-term").value;
+      const tbody = document.querySelector("#results-table tbody");
+      tbody.innerHTML = "";
+
+      let query = firebase.firestore().collection("results");
+      if (selectedTerm) {
+        query = query.where("term", "==", selectedTerm);
+      }
+
+      query.get().then(snapshot => {
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          const row = `
+            <tr>
+              <td>${data.name}</td>
+              <td>${data.subject}</td>
+              <td>${data.term || ''}</td>
+              <td>${data.ca || 0}</td>
+              <td>${data.exam || 0}</td>
+              <td>${data.finalScore || ''}</td>
+              <td>${data.grade || ''}</td>
+              <td>${data.rank || ''}</td>
+              <td>100</td>
+            </tr>`;
+          tbody.innerHTML += row;
+        });
+      });
+    }
+
+
+    function logout() {
+      firebase.auth().signOut().then(() => window.location.href = "../index.html");
+    }
+  </script>
+  <style>
+    body { font-family: Arial; background: #eef2f5; }
+    .dashboard { max-width: 1000px; margin: auto; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    select, input { padding: 8px; margin: 5px; }
+    .form-control { margin-top: 20px; }
+    .form-control input, .form-control select, .form-control button { margin: 5px; padding: 10px; }
+    .bottom-controls { margin-top: 30px; text-align: center; }
+    .logout-btn {
+      padding: 10px 16px;
+      background-color: #007bff;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      display: block;
+      margin: 20px auto 0;
+    }
+    .logout-btn:hover { background-color: #0056b3; }
+   
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <h2>Welcome, Mrs.Aderoju</h2>
+<div id="notification-bar" style="background:#f4f4f4; padding:10px; border-radius:6px; margin-bottom:20px;">
+  <h3>Notifications</h3>
+  <ul id="notifications-list"></ul>
+</div>
+
+
+    <label for="filter-term">Filter by Term:</label>
+    <select id="filter-term" onchange="loadAllResults()">
+      <option value="">All Terms</option>
+      <option value="First Term">First Term</option>
+      <option value="Second Term">Second Term</option>
+      <option value="Third Term">Third Term</option>
+    </select>
+
+    <form id="add-result-form" class="form-control" onsubmit="event.preventDefault(); addResult();">
+      <input type="text" id="add-name" placeholder="Student Name" required>
+      <input type="text" id="add-subject" placeholder="Subject" required>
+      <input type="number" id="add-ca" placeholder="CA Score" min="0" max="40" required>
+      <input type="number" id="add-exam" placeholder="Exam Score" min="0" max="60" required>
+      <select id="add-term" required>
+        <option value="">Select Term</option>
+        <option value="First Term">First Term</option>
+        <option value="Second Term">Second Term</option>
+        <option value="Third Term">Third Term</option>
+      </select>
+      <button type="submit">Add Result</button>
+    </form>
+
+    <table id="results-table">
+      <thead>
+        <tr>
+          <th>Student Name</th>
+          <th>Subject</th>
+          <th>Term</th>
+          <th>CA</th>
+          <th>Exam</th>
+          <th>Final Score</th>
+          <th>Grade</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="bottom-controls">
+      <button class="logout-btn" onclick="logout()">Logout</button>
+      <button class="logout-btn"><a href="./spreadsheet.html" style="text-decoration: none; color: white;">View Spreadsheet</a></button>
+      <button class="logout-btn"><a href="./admin-scratchcards.html" style="text-decoration: none; color: white;">View Payments</a></button>
+    </div>
+  </div>
+
+  <script>
+    function getGrade(score) {
+      if (score >= 70) return "A";
+      if (score >= 60) return "B";
+      if (score >= 50) return "C";
+      if (score >= 45) return "D";
+      if (score >= 40) return "E";
+      return "F";
+    }
+
+    function addResult() {
+      const name = document.getElementById("add-name").value;
+      const subject = document.getElementById("add-subject").value;
+      const ca = parseInt(document.getElementById("add-ca").value);
+      const exam = parseInt(document.getElementById("add-exam").value);
+      const term = document.getElementById("add-term").value;
+      const finalScore = ca + exam;
+      const grade = getGrade(finalScore);
+      // const rank = 0;
+
+      if (!name || !subject || !term || isNaN(ca) || isNaN(exam)) {
+        alert("Please fill in all fields correctly.");
+        return;
+      }
+
+      firebase.firestore().collection("results").add({
+        name,
+        subject,
+        term,
+        ca,
+        exam,
+        finalScore,
+        grade
+      }).then(() => {
+        alert("Result added.");
+        loadAllResults();
+        document.getElementById("add-result-form").reset();
+      });
+    }
+  document.addEventListener("DOMContentLoaded", () => {
+    const container = document.getElementById("notifications-list");
+
+    // 1. Get notifications from localStorage
+    let notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+
+    // 2. Clear old content
+    container.innerHTML = "";
+
+    // 3. Check if there are any notifications
+    if (notifications.length === 0) {
+      container.innerHTML = "<li>No notifications yet</li>";
+      return;
+    }
+
+    // 4. Loop through notifications and display them
+    notifications.forEach(note => {
+      const li = document.createElement("li");
+      li.textContent = note;
+      container.appendChild(li);
+    });
+  });
+
+  </script>
+</body>
+</html>

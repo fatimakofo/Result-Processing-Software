@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Registration</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f4f6f9;
+    }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    h2 { text-align: center; margin-bottom: 20px; color: #333; }
+    label { font-weight: bold; display: block; margin: 10px 0 5px; }
+    input[type="text"], input[type="email"] {
+      width: 100%; padding: 8px; border: 1px solid #ddd;
+      border-radius: 5px; margin-bottom: 10px;
+    }
+    .subjects {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px;
+    }
+    .success {
+      display: none; padding: 10px; background: #d4edda; border: 1px solid #c3e6cb;
+      color: #155724; border-radius: 5px; margin: 15px 0; text-align: center;
+      opacity: 0; transition: opacity 0.5s ease;
+    }
+    .slip {
+  padding: 20px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); /* Box shadow */
+  max-width: 500px;
+  margin: 20px auto;
+}
+
+    .buttons { display: flex; justify-content: space-between; margin-top: 15px; }
+    button { padding: 10px 15px; border: none; border-radius: 5px;
+      cursor: pointer; font-weight: bold; }
+    .btn-register { background: #0069d9; color: white; }
+    .btn-register:hover { background: #0056b3; }
+    .btn-print { background: #007bff; color: white; }
+    .btn-print:hover { background: #0056b3; }
+    .btn-dashboard { background: #6c757d; color: white; }
+    .btn-dashboard:hover { background: #28a745; }
+
+    #spinner {
+      display: none; margin: 10px auto; text-align: center; font-weight: bold;
+    }
+
+    /* Print only registration details */
+    @media print {
+      body * { visibility: hidden; }
+      #print-section, #print-section * { visibility: visible; }
+      #print-section {
+        position: absolute; left: 0; top: 0; width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Student Registration</h2>
+
+    <!-- Spinner -->
+    <div id="spinner">⏳ Processing...</div>
+    <!-- Success message -->
+    <div id="successMessage" class="success">✅ Registration Successful!</div>
+
+    <form id="registrationForm">
+      <label for="name">Full Name</label>
+      <input type="text" id="name" required>
+
+      <label for="email">Email</label>
+      <input type="email" id="email" required>
+
+      <label for="class">Class</label>
+      <input type="text" id="class" required>
+
+      <label for="scratchCard">Scratch Card Code</label>
+      <input type="text" id="scratchCard" required>
+
+      <label>Select Subjects</label>
+      <div class="subjects">
+        <label><input type="checkbox" name="subjects" value="Mathematics"> Mathematics</label>
+        <label><input type="checkbox" name="subjects" value="English"> English</label>
+        <label><input type="checkbox" name="subjects" value="Basic Science"> Basic Science</label>
+        <label><input type="checkbox" name="subjects" value="Civic Education"> Civic Education</label>
+        <label><input type="checkbox" name="subjects" value="Computer Studies"> Computer Studies</label>
+        <label><input type="checkbox" name="subjects" value="Home Economics"> Home Economics</label>
+        <label><input type="checkbox" name="subjects" value="Business Studies"> Business Studies</label>
+        <label><input type="checkbox" name="subjects" value="Physical Education"> Physical Education</label>
+        <label><input type="checkbox" name="subjects" value="Social Studies"> Social Studies</label>
+        <label><input type="checkbox" name="subjects" value="French"> French</label>
+      </div>
+
+      <div class="buttons">
+        <button type="submit" class="btn-register">Register</button>
+        <button type="button" onclick="window.location.href='student.html'" class="btn-dashboard">Back to Dashboard</button>
+      </div>
+    </form>
+
+    <div id="print-section" style="display:none; margin-top:20px;" class="slip">
+      <h3>Registration Details</h3>
+      <p><strong>Name:</strong> <span id="printName"></span></p>
+      <p><strong>Email:</strong> <span id="printEmail"></span></p>
+      <p><strong>Class:</strong> <span id="printClass"></span></p>
+      <p><strong>Scratch Card:</strong> <span id="printScratch"></span></p>
+      <p><strong>Subjects:</strong></p>
+      <ul id="printSubjects"></ul>
+      <button class="btn-print" onclick="window.print()">Print Registration</button>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("registrationForm");
+    const spinner = document.getElementById("spinner");
+    const successMessage = document.getElementById("successMessage");
+    const printSection = document.getElementById("print-section");
+
+    form.addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value;
+      const email = document.getElementById("email").value;
+      const studentClass = document.getElementById("class").value;
+      const scratchCard = document.getElementById("scratchCard").value;
+
+      const subjects = [];
+      document.querySelectorAll(".subjects input:checked").forEach(sub => {
+        subjects.push(sub.value);
+      });
+
+      if (subjects.length === 0) {
+        alert("Please select at least one subject.");
+        return;
+      }
+
+      // Show spinner
+      spinner.style.display = "block";
+      successMessage.style.display = "none";
+
+      setTimeout(() => {
+        spinner.style.display = "none";
+        successMessage.style.display = "block";
+        successMessage.style.opacity = "1";
+
+        // Fill slip
+        document.getElementById("printName").textContent = name;
+        document.getElementById("printEmail").textContent = email;
+        document.getElementById("printClass").textContent = studentClass;
+        document.getElementById("printScratch").textContent = scratchCard;
+
+        const subjectList = document.getElementById("printSubjects");
+        subjectList.innerHTML = "";
+        subjects.forEach(sub => {
+          const li = document.createElement("li");
+          li.textContent = sub;
+          subjectList.appendChild(li);
+        });
+
+        printSection.style.display = "block";
+
+        // Auto-hide message after 3s
+        setTimeout(() => {
+          successMessage.style.opacity = "0";
+          setTimeout(() => successMessage.style.display = "none", 500);
+        }, 3000);
+      }, 10000); // 10s delay
+    });
+  </script>
+</body>
+</html>
